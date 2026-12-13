@@ -61,7 +61,7 @@
         </div>
 
         <!-- Instrument 1: CTAT + PTAT over temperature -->
-        <figure class="instrument bgr-inst" data-bgr-temp>
+        <figure class="instrument bgr-inst" data-bgr-temp data-dir="data/bgr_temp/">
           <div class="inst-bezel">
             <div class="crt-plot"></div>
             <div class="crt-readout ro-main" aria-live="off"></div>
@@ -90,9 +90,9 @@
           <figcaption><b>Turn R<sub>1</sub> = R<sub>2</sub> to set how much PTAT is added, and the temperature knob to read off any point.</b>
             V<sub>EB</sub> falls about 1.7 mV/&deg;C, the PTAT term G&middot;V<sub>T</sub>&nbsp;ln&nbsp;8 rises with temperature, and their sum
             V<sub>ref</sub> is nearly flat; the lower screen zooms in on what is left. Too little PTAT and V<sub>ref</sub> falls with temperature;
-            too much and it rises. The knob clicks through the resistor lengths of my final ngspice sweep (poly resistors, typical corner), and
-            the TC shown is the ngspice value at each length. The curves come from a model of V<sub>ref</sub>(T) fitted to that sweep, which
-            matches its TC within 4% at every stop.</figcaption>
+            too much and it rises. The knob clicks through the resistor lengths of my final ngspice sweep (poly resistors, typical corner), and each curve is that
+            length's ngspice temperature sweep: V<sub>ref</sub> and V<sub>EB1</sub> from the simulation, with the PTAT term as their difference.
+            If a sweep file isn't available, that length falls back to a model fitted to the sweep, and the readout says so.</figcaption>
         </figure>
 
         <figure class="figure optional">
@@ -369,7 +369,7 @@
     </div>
   </footer>
   <script src="site.js?v=12"></script>
-  <script src="bgr.js?v=14"></script>
+  <script src="bgr.js?v=15"></script>
   <script src="report.js?v=12"></script>
 </body>
 </html>
