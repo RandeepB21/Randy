@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bandgap reference | Randy</title>
-  <meta name="description" content="Bandgap voltage reference on GF180MCU, in progress: PTAT and CTAT generation, zero-order bandgap and temperature sweep.">
+  <meta name="description" content="Op-amp bandgap voltage reference on GF180MCU: 1.196 V, 16.9 ppm/°C from -40 to 125 °C, start-up at every corner, and a chopper-stabilized op amp that cuts the Monte Carlo spread from 107 mV to 4.1 mV.">
   <meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="bgr.css?v=13">
 </head>
 <body>
   <header class="site-header">
@@ -30,22 +31,327 @@
       <div class="wrap">
         <p class="crumb"><a href="projects.html">Work</a></p>
         <h1>Bandgap voltage reference</h1>
-        <p class="lede">A reference voltage that holds steady over temperature by adding a PTAT term, which rises with temperature, to a
-          base&ndash;emitter voltage, which falls with it. This design is in progress; results will be posted here as each stage is verified.</p>
-        <div class="meta"><span><b>Process</b> GF180MCU open PDK</span><span><b>Tools</b> LTspice</span><span><b>Reference</b> Razavi ch. 12</span><span class="status wip" style="margin-top:0">In progress</span><a class="report-link" href="reports/bandgap-reference.pdf" target="_blank" rel="noopener" hidden><b>Full report (PDF)</b></a></div>
+        <p class="lede">An op-amp bandgap reference that holds 1.196 V to within 3.3 mV from &minus;40 to 125&nbsp;&deg;C (16.9 ppm/&deg;C),
+          built around my <a href="project-opamp.html">two-stage op-amp</a> and starting up at every process corner. Monte Carlo showed the
+          op-amp's offset, multiplied 11.5 times by the resistor network, swamping everything else. Chopping the op-amp cut the chip-to-chip
+          spread from 107 mV to 4.1 mV.</p>
+        <div class="meta"><span><b>Process</b> GF180MCU open PDK, 3.3 V</span><span><b>Tools</b> LTspice, ngspice</span><span><b>Range</b> &minus;40 to 125&nbsp;&deg;C</span><span><b>Reference</b> Razavi ch. 12</span><a class="report-link" href="reports/bandgap-reference.pdf" target="_blank" rel="noopener" hidden><b>Full report (PDF)</b></a></div>
       </div>
     </section>
 
     <section>
-      <div class="wrap split">
-        <h2>Build plan</h2>
-        <ol class="roadmap">
-          <li><div>PTAT current generator<span>Two bipolar branches at different current densities, so their V<sub>BE</sub> difference scales with absolute temperature.</span></div></li>
-          <li><div>CTAT branch<span>Characterise V<sub>BE</sub> against temperature in the PDK to find its slope.</span></div></li>
-          <li><div>Zero-order bandgap<span>Weight the PTAT and CTAT terms so their temperature slopes cancel at room temperature.</span></div></li>
-          <li><div>Curvature correction<span>Optional: reduce the residual second-order drift left after first-order cancellation.</span></div></li>
-          <li><div>Temperature sweep<span>Measure output voltage and drift in ppm/&deg;C from &minus;40 to 125&nbsp;&deg;C, then across process corners.</span></div></li>
-        </ol>
+      <div class="wrap stack">
+        <div class="report-viewer" data-pdf="reports/bandgap-reference.pdf" hidden aria-label="Full report">
+          <div class="rv-bar">
+            <b>Full report</b>
+            <button type="button" class="rv-toggle" aria-expanded="false">Read the report</button>
+            <span class="rv-when-open">Page <span class="rv-page">1</span> of <span class="rv-count">&ndash;</span></span>
+            <span class="rv-status" aria-live="polite"></span>
+            <span class="rv-tools">
+              <span class="rv-when-open rv-zoom">
+                <button type="button" class="rv-out" aria-label="Zoom out">&minus;</button>
+                <span class="rv-zoom-val">100%</span>
+                <button type="button" class="rv-in" aria-label="Zoom in">+</button>
+              </span>
+              <a href="reports/bandgap-reference.pdf" target="_blank" rel="noopener">Open PDF</a>
+              <a href="reports/bandgap-reference.pdf" download>Download</a>
+            </span>
+          </div>
+          <div class="rv-pages" tabindex="0" hidden></div>
+        </div>
+
+        <!-- Instrument 1: CTAT + PTAT over temperature -->
+        <figure class="instrument bgr-inst" data-bgr-temp>
+          <div class="inst-bezel">
+            <div class="crt-plot"></div>
+            <div class="crt-readout ro-main" aria-live="off"></div>
+            <div class="crt-readout ro-cursor" aria-live="off"></div>
+          </div>
+          <div class="inst-controls">
+            <div class="knobs">
+              <div class="knob-wrap">
+                <div class="knob" data-param="r" aria-label="R1 and R2"></div>
+                <span class="ctl-label">R<sub>1</sub> = R<sub>2</sub></span>
+                <span class="ctl-value">51.02 k&Omega;</span>
+              </div>
+              <div class="knob-wrap">
+                <div class="knob" data-param="t" aria-label="Temperature"></div>
+                <span class="ctl-label">Temp</span>
+                <span class="ctl-value">27 &deg;C</span>
+              </div>
+            </div>
+            <div class="presets no-caps" role="group" aria-label="Resistor presets">
+              <span class="ctl-label">PTAT weight</span>
+              <button type="button" data-preset-l="98">Too little, 49.73 k&Omega;</button>
+              <button type="button" data-preset-l="100.55">Final, 51.02 k&Omega;</button>
+              <button type="button" data-preset-l="104.1">Too much, 52.82 k&Omega;</button>
+            </div>
+          </div>
+          <figcaption><b>Turn R<sub>1</sub> = R<sub>2</sub> to set how much PTAT is added, and the temperature knob to read off any point.</b>
+            V<sub>EB</sub> falls about 1.7 mV/&deg;C, the PTAT term G&middot;V<sub>T</sub>&nbsp;ln&nbsp;8 rises with temperature, and their sum
+            V<sub>ref</sub> is nearly flat; the lower screen zooms in on what is left. Too little PTAT and V<sub>ref</sub> falls with temperature;
+            too much and it rises. The knob clicks through the resistor lengths of my final ngspice sweep (poly resistors, typical corner), and
+            the TC shown is the ngspice value at each length. The curves come from a model of V<sub>ref</sub>(T) fitted to that sweep, which
+            matches its TC within 4% at every stop.</figcaption>
+        </figure>
+
+        <figure class="figure optional">
+          <img src="images/bandgap/bgr_schematic.jpg" data-alt="images/bandgap/bgr_schematic.png" alt="Bandgap core: op-amp driving R1 and R2, with Q1 at node X and R3 plus the 8x PNP Q2 at node Y">
+          <figcaption><b>Bandgap core.</b> The op-amp forces V<sub>X</sub> = V<sub>Y</sub>, so R<sub>3</sub> carries
+            &Delta;V<sub>EB</sub> = V<sub>T</sub>&nbsp;ln&nbsp;8, which sets a PTAT current. With R<sub>1</sub> = R<sub>2</sub>,
+            V<sub>ref</sub> = V<sub>EB1</sub> + (R<sub>2</sub>/R<sub>3</sub>)&middot;V<sub>T</sub>&nbsp;ln&nbsp;8.</figcaption>
+        </figure>
+
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>Final design (ngspice, poly resistors, TT unless stated)</caption>
+            <thead><tr><th>Parameter</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>V<sub>ref</sub> at 27&nbsp;&deg;C</td><td class="num">1.1960 V</td></tr>
+              <tr><td>Temperature coefficient, &minus;40 to 125&nbsp;&deg;C</td><td class="num">16.9 ppm/&deg;C (3.32 mV)</td></tr>
+              <tr><td>Worst TC across 9 process corners</td><td class="num">35.9 ppm/&deg;C (PNP slow)</td></tr>
+              <tr><td>V<sub>ref</sub> shift across corners, from TT</td><td class="num">&minus;6.4 to +9.2 mV</td></tr>
+              <tr><td>Line regulation, V<sub>DD</sub> 3.0 to 3.6 V</td><td class="num">+0.065 mV</td></tr>
+              <tr><td>Loop phase margin, every corner</td><td class="num">&ge; 87.6&deg;</td></tr>
+              <tr><td>Start-up, every corner, 1 &micro;s and 1 ms supply ramps</td><td class="num">Yes</td></tr>
+              <tr><td>Monte Carlo &sigma;(V<sub>ref</sub>), op-amp not chopped</td><td class="num">106.9 mV</td></tr>
+              <tr><td>Monte Carlo &sigma;(V<sub>ref</sub>), chopped and filtered</td><td class="num">4.07 mV (4.20 mV, transistor switches)</td></tr>
+              <tr><td>Residual ripple after the RC filter</td><td class="num">2.64 &plusmn; 1.99 mV p-p</td></tr>
+              <tr><td>Power</td><td class="num">443.7 &micro;W</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split">
+          <h2>Design notes</h2>
+          <div class="prose">
+            <h3 style="margin-top:0">Two voltages that drift in opposite directions</h3>
+            <p>A PNP's emitter&ndash;base voltage falls with temperature (CTAT). The difference between two PNPs at the same current, one with
+              eight times the emitter area, rises in proportion to absolute temperature: &Delta;V<sub>EB</sub> = V<sub>T</sub>&nbsp;ln&nbsp;8 (PTAT)
+              <a class="cite" href="#ref-1">[1]</a>. GF180's vertical PNP has its collector in the grounded substrate, so it can only be used as a
+              diode, which is exactly what this topology needs. From Widlar's V<sub>EB</sub>(T) <a class="cite" href="#ref-2">[2]</a> with the PDK's
+              model parameters, I predicted &minus;1.860 mV/K for V<sub>EB</sub> and 0.1792 mV/K for &Delta;V<sub>EB</sub>; LTspice gave
+              &minus;1.862 and 0.1796 mV/K.</p>
+            <h3>Sizing the core</h3>
+            <p>At 10 &micro;A per branch, R<sub>3</sub> = &Delta;V<sub>EB</sub>/I = 53.97 mV / 10 &micro;A = 5.397 k&Omega;. Cancelling the CTAT slope
+              (&minus;1.774 mV/K once the bias current itself is PTAT) needs G = R<sub>2</sub>/R<sub>3</sub> = 9.9, so R<sub>1</sub> = R<sub>2</sub> =
+              53.4 k&Omega; and V<sub>ref</sub> &asymp; 1.22 V. The output feeds back to both op-amp inputs, positively through Q<sub>1</sub>'s
+              divider and negatively through Q<sub>2</sub>'s; the negative path is 2.8 times stronger, above the factor of 2 Razavi recommends
+              <a class="cite" href="#ref-1">[1]</a>.</p>
+            <h3>Centring the curvature</h3>
+            <p>Cancelling the slope at one temperature leaves a downward parabola, so the lowest TC comes from putting its peak at the middle of
+              the range, 42.5&nbsp;&deg;C. In LTspice that meant R<sub>2</sub> = 54.2 k&Omega; and 11.9 ppm/&deg;C. Moving to ngspice and the full PDK
+              model pushed the peak to 112&nbsp;&deg;C: the PNP's current gain is only about 1.7 and rises with temperature, a term LTspice drops.
+              I derived its effect as an extra +40 &micro;V/&deg;C on V<sub>EB</sub>, which predicts a 70&nbsp;&deg;C shift and a new
+              R<sub>2</sub> of 53.0 k&Omega;; the ngspice sweep found 52.9 k&Omega;. With real poly resistors the end contacts, whose temperature
+              coefficient is about eight times the body's, make up more of R<sub>3</sub> than of R<sub>2</sub>, so the ratio itself drifts. The
+              final length of 100.55 &micro;m (51.02 k&Omega;) gives 16.9 ppm/&deg;C.</p>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>Finding the lowest TC, step by step</caption>
+            <thead><tr><th>Stage</th><th>R<sub>1</sub> = R<sub>2</sub></th><th>TC (ppm/&deg;C)</th><th>Peak</th></tr></thead>
+            <tbody>
+              <tr><td>Hand sizing, LTspice</td><td class="num">53.43 k&Omega;</td><td class="num">24.95</td><td class="num">4.1&nbsp;&deg;C</td></tr>
+              <tr><td>Peak centred, LTspice</td><td class="num">54.2 k&Omega;</td><td class="num">11.94</td><td class="num">40.0&nbsp;&deg;C</td></tr>
+              <tr><td>Same resistors, ngspice (&beta; varies with T)</td><td class="num">54.2 k&Omega;</td><td class="num">34.93</td><td class="num">112.3&nbsp;&deg;C</td></tr>
+              <tr><td>Re-centred, ngspice, ideal resistors</td><td class="num">52.9 k&Omega;</td><td class="num">11.27</td><td class="num">37.9&nbsp;&deg;C</td></tr>
+              <tr><td>Re-centred, ngspice, poly resistors (final)</td><td class="num">51.02 k&Omega;</td><td class="num">16.87</td><td class="num">50.4&nbsp;&deg;C</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="figure optional">
+          <img src="images/bandgap/vref_T_final_poly.png" data-alt="images/bandgap/vref_T_final_poly.jpg" alt="V_ref against temperature for the final design, peaking at 50 degrees">
+          <figcaption><b>Final design over temperature.</b> ngspice, poly resistors, typical corner: 1.1960 V at 27&nbsp;&deg;C, a peak of
+            1.1963 V at 50.4&nbsp;&deg;C, and 3.32 mV of variation from &minus;40 to 125&nbsp;&deg;C.</figcaption>
+        </figure>
+
+        <div class="split">
+          <h2>Start-up</h2>
+          <div class="prose">
+            <p>Breaking the loop at the op-amp output and sweeping the forced V<sub>ref</sub> shows every point where the circuit can rest.
+              At 27 and 125&nbsp;&deg;C there is only the intended one. At &minus;40&nbsp;&deg;C there are three: a stable but useless point at 0.444 V,
+              an unstable one at 0.553 V, and the intended 1.2185 V. Like a bistable multivibrator, a cold chip could power up and stay at
+              0.444 V <a class="cite" href="#ref-3">[3]</a>.</p>
+            <p>The start-up circuit has three transistors. A weak PMOS pull-up (1/20 &micro;m) holds a sense node high while V<sub>ref</sub> is low,
+              which turns on an injector that pulls node Y to ground; the op-amp sees a large input difference and drives V<sub>ref</sub> up.
+              Once V<sub>ref</sub> passes 0.71&ndash;0.88 V, a detector transistor pulls the sense node down and the injector turns off, well above
+              the unstable point and well below 1.22 V. In normal operation it leaks 0.7&ndash;11 pA, against 10 &micro;A in each branch.</p>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+          <figure class="figure optional">
+            <img src="images/bandgap/startup_circuit.png" data-alt="images/bandgap/startup_circuit.jpg" alt="Start-up circuit with pull-up M_pu, detector M_D and injector M_i">
+            <figcaption><b>Start-up circuit.</b> M<sub>pu</sub> pulls the sense node S high, M<sub>i</sub> pulls Y low until V<sub>ref</sub>
+              rises past M<sub>D</sub>'s threshold, then M<sub>D</sub> pulls S down and releases the core.</figcaption>
+          </figure>
+          <figure class="figure optional">
+            <img src="images/bandgap/loop_break_before_after.jpg" data-alt="images/bandgap/loop_break_before_after.png" alt="Loop-break sweep at minus 40 degrees with and without the start-up circuit">
+            <figcaption><b>Loop-break sweep at &minus;40&nbsp;&deg;C.</b> Without start-up the curve crosses y = x three times; with it, the
+              op-amp output is held high below about 0.88 V and only the intended 1.2185 V point remains.</figcaption>
+          </figure>
+        </div>
+
+        <figure class="figure optional">
+          <img src="images/bandgap/startup.png" data-alt="images/bandgap/startup.jpg" alt="V_ref during supply ramps of 1 ms and 1 microsecond at the start-up corners">
+          <figcaption><b>Power-up at the corners.</b> With a 1 ms supply ramp V<sub>ref</sub> follows V<sub>DD</sub> until the op-amp has
+            headroom (up to 1.53 V at SS, &minus;40&nbsp;&deg;C), then settles. With a 1 &micro;s ramp it overshoots to 1.74 V, dips to about
+            1.0 V, well above the 0.55 V unstable point, and settles within about 1 &micro;s. It starts every time.</figcaption>
+        </figure>
+
+        <div class="split">
+          <h2>Across process and temperature</h2>
+          <div class="prose">
+            <p>I swept nine corner combinations from &minus;40 to 125&nbsp;&deg;C at 3.0, 3.3 and 3.6 V: the matched corners, the skewed MOS
+              corners, and the PNP and resistor corners on their own to separate their effects. The MOS-only corners land on TT, since the op-amp
+              only has to hold V<sub>X</sub> = V<sub>Y</sub>. The PNP corners move V<sub>ref</sub> the most: the slow PNP raises V<sub>EB</sub>
+              by 9.2 mV, which flattens the CTAT slope and pushes the peak out to 82&nbsp;&deg;C. My hand estimates from the PDK's I<sub>S</sub>
+              and &beta; scaling (+8.9 and &minus;6.1 mV) are within 0.35 mV of simulation. The resistor corners shift R<sub>3</sub>, and with it
+              the bias current, and partly cancel the PNP shifts in the matched SS and FF corners.</p>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>Process corners, &minus;40 to 125&nbsp;&deg;C, V<sub>DD</sub> = 3.3 V</caption>
+            <thead><tr><th>Corner</th><th>V<sub>ref</sub> at 27&nbsp;&deg;C</th><th>Shift from TT</th><th>TC (ppm/&deg;C)</th><th>Peak</th></tr></thead>
+            <tbody>
+              <tr><td>TT</td><td class="num">1.1960 V</td><td class="num">&mdash;</td><td class="num">16.9</td><td class="num">50&nbsp;&deg;C</td></tr>
+              <tr><td>SS (all slow)</td><td class="num">1.2022 V</td><td class="num">+6.2 mV</td><td class="num">27.1</td><td class="num">73&nbsp;&deg;C</td></tr>
+              <tr><td>FF (all fast)</td><td class="num">1.1926 V</td><td class="num">&minus;3.4 mV</td><td class="num">24.8</td><td class="num">40&nbsp;&deg;C</td></tr>
+              <tr><td>SF, FS (MOS only)</td><td class="num">1.1960 V</td><td class="num">0.0 / &minus;0.1 mV</td><td class="num">16.8 / 17.3</td><td class="num">50&nbsp;&deg;C</td></tr>
+              <tr><td>PNP slow</td><td class="num">1.2052 V</td><td class="num">+9.2 mV</td><td class="num">35.9</td><td class="num">82&nbsp;&deg;C</td></tr>
+              <tr><td>PNP fast</td><td class="num">1.1896 V</td><td class="num">&minus;6.4 mV</td><td class="num">27.8</td><td class="num">23&nbsp;&deg;C</td></tr>
+              <tr><td>Resistor slow</td><td class="num">1.1930 V</td><td class="num">&minus;3.0 mV</td><td class="num">20.3</td><td class="num">36&nbsp;&deg;C</td></tr>
+              <tr><td>Resistor fast</td><td class="num">1.1991 V</td><td class="num">+3.1 mV</td><td class="num">25.3</td><td class="num">62&nbsp;&deg;C</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figure class="figure optional">
+          <img src="images/bandgap/corners_vT.jpg" data-alt="images/bandgap/corners_vT.png" alt="V_ref against temperature at nine process corners">
+          <figcaption><b>V<sub>ref</sub> over temperature at nine corners.</b> Left: absolute; right: relative to each corner's 27&nbsp;&deg;C value.
+            The PNP corners give the largest shifts and move the peak to 82 and 23&nbsp;&deg;C.</figcaption>
+        </figure>
+
+        <div class="split">
+          <h2>Monte Carlo: the op-amp's offset dominates</h2>
+          <div class="prose">
+            <p>500 trials with global and mismatch variation gave &sigma;(V<sub>ref</sub>) = 106.9 mV, far more than any corner. An input offset
+              V<sub>OS</sub> appears at the output multiplied by A<sub>OS</sub> = (1 + R<sub>2</sub>/R<sub>3</sub>)(1 + r<sub>e</sub>/R<sub>2</sub>)
+              &asymp; 11.5. With the op-amp's measured &sigma;(V<sub>OS</sub>) of 9.11 mV, that predicts 104.8 mV, almost the whole spread.
+              A<sub>OS</sub> depends only on resistor ratios, which track closely (R<sub>2</sub>/R<sub>3</sub> varied 0.13%), so the fix had to come
+              from the op-amp.</p>
+          </div>
+        </div>
+
+        <figure class="figure optional">
+          <img src="images/bandgap/mc_hist_prechop.png" data-alt="images/bandgap/mc_hist_prechop.jpg" alt="Monte Carlo histograms without chopping">
+          <figcaption><b>Monte Carlo, op-amp not chopped</b> (500 trials, TT, 27&nbsp;&deg;C). V<sub>ref</sub> ranges from 0.81 to 1.49 V.</figcaption>
+        </figure>
+
+        <div class="split">
+          <h2>Chopping the op-amp</h2>
+          <div class="prose">
+            <p>Chopper switches at the op-amp's input swap which input drives which transistor every half period, and a second set at the input
+              pair's drains swaps them back. The signal passes through both swaps and is restored, so the loop stays in negative feedback; the
+              offset only passes through the second and becomes a square wave at the chopping frequency. A third set swaps the two current-mirror
+              transistors as well (dynamic element matching), so the mirror's mismatch also changes sign each phase. The bandgap output then
+              alternates between V<sub>ref,nom</sub> &plusmn; A<sub>OS</sub>V<sub>OS</sub>, and an RC filter (100 k&Omega;, 1.59 nF,
+              &tau; = 159 &micro;s) averages it. Solving the filter's response to the square wave gives a triangle ripple of
+              A<sub>OS</sub>V<sub>OS</sub>/(2f<sub>ch</sub>&tau;) peak to peak.</p>
+          </div>
+        </div>
+
+        <!-- Instrument 2: chopper and RC filter -->
+        <figure class="instrument bgr-inst" data-bgr-chop>
+          <div class="inst-bezel">
+            <div class="crt-plot"></div>
+            <div class="crt-readout ro-main" aria-live="off"></div>
+          </div>
+          <div class="inst-controls">
+            <div class="knobs">
+              <div class="knob-wrap">
+                <div class="knob" data-param="vos" aria-label="Op-amp input offset"></div>
+                <span class="ctl-label">V<sub>OS</sub></span>
+                <span class="ctl-value">7.6 mV</span>
+              </div>
+              <div class="knob-wrap">
+                <div class="knob" data-param="fch" aria-label="Chopping frequency"></div>
+                <span class="ctl-label">f<sub>ch</sub></span>
+                <span class="ctl-value">100 kHz</span>
+              </div>
+            </div>
+            <div class="presets no-caps" role="group" aria-label="Chopper">
+              <span class="ctl-label">Op-amp</span>
+              <button type="button" data-mode="off">Not chopped</button>
+              <button type="button" data-mode="on">Chopped + RC filter</button>
+            </div>
+          </div>
+          <figcaption><b>Turn V<sub>OS</sub> to give the op-amp an offset, and switch chopping on and off.</b> Without chopping the offset is a
+            fixed error of &minus;11.5&nbsp;V<sub>OS</sub> at the output. With it, the bandgap output (amber) jumps between two levels and the
+            filter output (green) settles onto the nominal value; the lower screen shows the last four chopping periods, with phase A shaded.
+            Drawn from the report's model of the chopped output and an exact solution of the RC filter. The starting knob setting, 7.6 mV, is one
+            Monte Carlo chip from the report; its simulated ripple was 2.56 mV p-p, settling in 690 &micro;s.</figcaption>
+        </figure>
+
+        <div class="table-scroll">
+          <table class="spec">
+            <caption>Monte Carlo with chopping and the RC filter (TT, 27&nbsp;&deg;C, &mu; &plusmn; &sigma;)</caption>
+            <thead><tr><th>Measurement</th><th>Not chopped (500)</th><th>Ideal switches (500)</th><th>Transistor switches (50)</th></tr></thead>
+            <tbody>
+              <tr><td>V<sub>ref</sub></td><td class="num">1.1868 &plusmn; 0.1069 V</td><td class="num">1.19465 &plusmn; 0.00407 V</td><td class="num">1.19439 &plusmn; 0.00420 V</td></tr>
+              <tr><td>Offset left at the inputs, V<sub>X</sub> &minus; V<sub>Y</sub></td><td class="num">1.03 &plusmn; 9.11 mV</td><td class="num">0.363 &plusmn; 0.126 mV</td><td class="num">0.387 &plusmn; 0.158 mV</td></tr>
+              <tr><td>Ripple before the filter</td><td class="num">&mdash;</td><td class="num">170.7 &plusmn; 127.7 mV p-p</td><td class="num">349.9 &plusmn; 136.2 mV p-p</td></tr>
+              <tr><td>Ripple after the filter</td><td class="num">&mdash;</td><td class="num">2.64 &plusmn; 1.99 mV p-p</td><td class="num">2.41 &plusmn; 1.81 mV p-p</td></tr>
+              <tr><td>Settling time</td><td class="num">&mdash;</td><td class="num">637 &plusmn; 158 &micro;s</td><td class="num">631 &plusmn; 150 &micro;s</td></tr>
+              <tr><td>Power</td><td class="num">443.7 &micro;W</td><td class="num">443.6 &micro;W</td><td class="num">444.2 &micro;W + 0.05 &micro;W clocks</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="split">
+          <h2>What is left</h2>
+          <div class="prose">
+            <p>Chopping cut &sigma;(V<sub>ref</sub>) 26 times, to 4.07 mV. The offset left at the op-amp's inputs, 0.36 mV, is mostly its
+              0.37 mV systematic offset, which chopping does not touch; times 11.5 it accounts for only 1.45 mV of the spread, about 13% of the
+              variance. The remaining 3.8 mV comes from global variation of the PNPs and resistors. The ripple model held up across all 500
+              chips: from the mean offset it predicts 168.6 mV before the filter and 2.65 mV after, against 170.7 and 2.64 mV simulated.</p>
+            <p>Replacing the twelve ideal switches with NMOS transistors, driven by buffered clocks with a 5 ns non-overlap gap, doubled the
+              ripple before the filter because of the switching edges, but the spread after it stayed at 4.20 mV. The loop's phase margin is
+              87.6&ndash;89.8&deg; at every corner with or without the filter: it crosses unity gain near 3 MHz, consistent with
+              (&beta;<sub>n</sub> &minus; &beta;<sub>p</sub>)&middot;GBW = 0.087 &times; 36 MHz, and behaves as a single-pole loop.</p>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+          <figure class="figure optional">
+            <img src="images/bandgap/chip_wave.jpg" data-alt="images/bandgap/chip_wave.png" alt="Transient of one Monte Carlo chip with chopping and the RC filter">
+            <figcaption><b>One chip, chopped and filtered</b> (V<sub>OS</sub> = 7.6 mV). The filter output settles in 690 &micro;s to a
+              2.56 mV p-p triangle, against 165.6 mV before the filter.</figcaption>
+          </figure>
+          <figure class="figure optional">
+            <img src="images/bandgap/chopf_mc.jpg" data-alt="images/bandgap/chopf_mc.png" alt="Monte Carlo histograms with chopping and the RC filter">
+            <figcaption><b>Monte Carlo, chopped and filtered</b> (500 trials, ideal switches). &sigma;(V<sub>ref</sub>) = 4.07 mV.</figcaption>
+          </figure>
+        </div>
+
+        <p class="small muted">Next: a sample-and-hold, reusing the folded cascode, then correlated double sampling.</p>
+
+        <div class="split">
+          <h2>References</h2>
+          <ol class="refs">
+            <li id="ref-1">B. Razavi, <i>Design of Analog CMOS Integrated Circuits</i>, 2nd ed. McGraw-Hill Education, 2017.</li>
+            <li id="ref-2">R. J. Widlar, &ldquo;New developments in IC voltage regulators,&rdquo; <i>IEEE J. Solid-State Circuits</i>, vol. SC-6, no. 1, pp. 2&ndash;7, Feb. 1971.</li>
+            <li id="ref-3">A. S. Sedra, K. C. Smith, T. C. Carusone and V. Gaudet, <i>Microelectronic Circuits</i>, 8th ed. Oxford University Press, 2020.</li>
+            <li id="ref-4">GlobalFoundries, &ldquo;GF180MCU open-source PDK&rdquo; and primitive device library (sm141064.ngspice).
+              <a href="https://github.com/google/gf180mcu-pdk" rel="noopener">github.com/google/gf180mcu-pdk</a></li>
+          </ol>
+        </div>
       </div>
     </section>
 
@@ -54,14 +360,16 @@
   <footer class="site-footer">
     <div class="wrap">
       <span class="foot-left"><span>&copy; 2026 Randy</span>
-        <span class="cal-sticker" title="Date this site was last updated"><b>Calibrated</b> <time datetime="2026-10-13">13 Oct 2026</time></span></span>
+        <span class="cal-sticker" title="Date this site was last updated"><b>Calibrated</b> <time datetime="2026-12-12">12 Dec 2026</time></span></span>
       <nav aria-label="Elsewhere">
-        <a href="mailto:r4bedi@uwaterloo.com">Email</a>
-        <a href="https://www.linkedin.com/in/randeep-bedi/" rel="noopener">LinkedIn</a>
-        <a href="http://github.com/randeepb21" rel="noopener">GitHub</a>
+        <a href="mailto:you@example.com">Email</a>
+        <a href="https://www.linkedin.com/in/your-handle" rel="noopener">LinkedIn</a>
+        <a href="https://github.com/your-handle" rel="noopener">GitHub</a>
       </nav>
     </div>
   </footer>
-  <script src="site.js?v=8"></script>
+  <script src="site.js?v=12"></script>
+  <script src="bgr.js?v=13"></script>
+  <script src="report.js?v=12"></script>
 </body>
 </html>
