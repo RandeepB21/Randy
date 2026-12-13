@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Randy | Analog IC design</title>
-  <meta name="description" content="Analog CMOS circuit design portfolio: op-amps, cascode amplifiers and more, simulated on the GF180MCU open PDK.">
+  <meta name="description" content="Analog CMOS circuit design portfolio: op-amps, a bandgap reference and more, simulated on the GF180MCU open PDK.">
   <meta name="color-scheme" content="light dark">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <header class="site-header">
@@ -75,6 +75,14 @@
       <div class="wrap">
         <h2>Selected work</h2>
         <ul class="work">
+          <li><a class="row" href="project-bgr.html">
+            <div>
+              <h3>Bandgap voltage reference</h3>
+              <p>An op-amp bandgap that starts up at every corner and holds 1.196 V within 3.3 mV over temperature. Chopping its op-amp cut the
+                chip-to-chip spread 26 times, from 107 mV to 4.1 mV.</p>
+            </div>
+            <dl class="facts"><dt>V<sub>ref</sub></dt><dd>1.196 V</dd><dt>TC</dt><dd>16.9 ppm/&deg;C</dd><dt>&sigma;, chopped</dt><dd>4.07 mV</dd></dl>
+          </a></li>
           <li><a class="row" href="project-opamp.html">
             <div>
               <h3>Two-stage Miller-compensated op-amp</h3>
@@ -130,7 +138,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <span class="foot-left"><span>&copy; 2026 Randy</span>
-        <span class="cal-sticker" title="Date this site was last updated"><b>Calibrated</b> <time datetime="2026-10-31">31 Oct 2026</time></span></span>
+        <span class="cal-sticker" title="Date this site was last updated"><b>Calibrated</b> <time datetime="2026-12-12">12 Dec 2026</time></span></span>
       <nav aria-label="Elsewhere">
         <a href="mailto:you@example.com">Email</a>
         <a href="https://www.linkedin.com/in/your-handle" rel="noopener">LinkedIn</a>
@@ -138,6 +146,6 @@
       </nav>
     </div>
   </footer>
-  <script src="site.js?v=9"></script>
+  <script src="site.js?v=12"></script>
 </body>
 </html>
