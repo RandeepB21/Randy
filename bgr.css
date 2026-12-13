@@ -19,6 +19,8 @@
 .crt-plot .marker { fill: var(--crt); stroke: var(--ph); stroke-width: 1.5; }
 .crt-plot .dot { fill: var(--ph); }
 .crt-plot .dot.amber { fill: var(--amber); }
+.crt-plot .zero-tc { stroke: #9CFFB4; stroke-width: 1; stroke-dasharray: 2 5; opacity: 0.7; }
+.crt-plot .note.zero { fill: var(--ph); font-size: 12px; }
 .crt-plot .phase-a { fill: rgba(79,212,122,0.08); }
 
 .crt-readout {
