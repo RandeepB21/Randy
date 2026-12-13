@@ -96,7 +96,7 @@
         </figure>
 
         <figure class="figure optional">
-          <img src="images/bandgap/bgr_schematic.jpg" data-alt="images/bandgap/bgr_schematic.png" alt="Bandgap core: op-amp driving R1 and R2, with Q1 at node X and R3 plus the 8x PNP Q2 at node Y">
+          <img src="images/bgr/bgr_schematic.jpg" data-alt="images/bgr/bgr_schematic.png" alt="Bandgap core: op-amp driving R1 and R2, with Q1 at node X and R3 plus the 8x PNP Q2 at node Y">
           <figcaption><b>Bandgap core.</b> The op-amp forces V<sub>X</sub> = V<sub>Y</sub>, so R<sub>3</sub> carries
             &Delta;V<sub>EB</sub> = V<sub>T</sub>&nbsp;ln&nbsp;8, which sets a PTAT current. With R<sub>1</sub> = R<sub>2</sub>,
             V<sub>ref</sub> = V<sub>EB1</sub> + (R<sub>2</sub>/R<sub>3</sub>)&middot;V<sub>T</sub>&nbsp;ln&nbsp;8.</figcaption>
@@ -164,7 +164,7 @@
         </div>
 
         <figure class="figure optional">
-          <img src="images/bandgap/vref_T_final_poly.png" data-alt="images/bandgap/vref_T_final_poly.jpg" alt="V_ref against temperature for the final design, peaking at 50 degrees">
+          <img src="images/bgr/vref_T_final_poly.png" data-alt="images/bgr/vref_T_final_poly.jpg" alt="V_ref against temperature for the final design, peaking at 50 degrees">
           <figcaption><b>Final design over temperature.</b> ngspice, poly resistors, typical corner: 1.1960 V at 27&nbsp;&deg;C, a peak of
             1.1963 V at 50.4&nbsp;&deg;C, and 3.32 mV of variation from &minus;40 to 125&nbsp;&deg;C.</figcaption>
         </figure>
@@ -185,19 +185,19 @@
 
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
           <figure class="figure optional">
-            <img src="images/bandgap/startup_circuit.png" data-alt="images/bandgap/startup_circuit.jpg" alt="Start-up circuit with pull-up M_pu, detector M_D and injector M_i">
+            <img src="images/bgr/startup_circuit.png" data-alt="images/bgr/startup_circuit.jpg" alt="Start-up circuit with pull-up M_pu, detector M_D and injector M_i">
             <figcaption><b>Start-up circuit.</b> M<sub>pu</sub> pulls the sense node S high, M<sub>i</sub> pulls Y low until V<sub>ref</sub>
               rises past M<sub>D</sub>'s threshold, then M<sub>D</sub> pulls S down and releases the core.</figcaption>
           </figure>
           <figure class="figure optional">
-            <img src="images/bandgap/loop_break_before_after.jpg" data-alt="images/bandgap/loop_break_before_after.png" alt="Loop-break sweep at minus 40 degrees with and without the start-up circuit">
+            <img src="images/bgr/loop_break_before_after.jpg" data-alt="images/bgr/loop_break_before_after.png" alt="Loop-break sweep at minus 40 degrees with and without the start-up circuit">
             <figcaption><b>Loop-break sweep at &minus;40&nbsp;&deg;C.</b> Without start-up the curve crosses y = x three times; with it, the
               op-amp output is held high below about 0.88 V and only the intended 1.2185 V point remains.</figcaption>
           </figure>
         </div>
 
         <figure class="figure optional">
-          <img src="images/bandgap/startup.png" data-alt="images/bandgap/startup.jpg" alt="V_ref during supply ramps of 1 ms and 1 microsecond at the start-up corners">
+          <img src="images/bgr/startup.png" data-alt="images/bgr/startup.jpg" alt="V_ref during supply ramps of 1 ms and 1 microsecond at the start-up corners">
           <figcaption><b>Power-up at the corners.</b> With a 1 ms supply ramp V<sub>ref</sub> follows V<sub>DD</sub> until the op-amp has
             headroom (up to 1.53 V at SS, &minus;40&nbsp;&deg;C), then settles. With a 1 &micro;s ramp it overshoots to 1.74 V, dips to about
             1.0 V, well above the 0.55 V unstable point, and settles within about 1 &micro;s. It starts every time.</figcaption>
@@ -233,7 +233,7 @@
         </div>
 
         <figure class="figure optional">
-          <img src="images/bandgap/corners_vT.jpg" data-alt="images/bandgap/corners_vT.png" alt="V_ref against temperature at nine process corners">
+          <img src="images/bgr/corners_vT.jpg" data-alt="images/bgr/corners_vT.png" alt="V_ref against temperature at nine process corners">
           <figcaption><b>V<sub>ref</sub> over temperature at nine corners.</b> Left: absolute; right: relative to each corner's 27&nbsp;&deg;C value.
             The PNP corners give the largest shifts and move the peak to 82 and 23&nbsp;&deg;C.</figcaption>
         </figure>
@@ -250,7 +250,7 @@
         </div>
 
         <figure class="figure optional">
-          <img src="images/bandgap/mc_hist_prechop.png" data-alt="images/bandgap/mc_hist_prechop.jpg" alt="Monte Carlo histograms without chopping">
+          <img src="images/bgr/mc_hist_prechop.png" data-alt="images/bgr/mc_hist_prechop.jpg" alt="Monte Carlo histograms without chopping">
           <figcaption><b>Monte Carlo, op-amp not chopped</b> (500 trials, TT, 27&nbsp;&deg;C). V<sub>ref</sub> ranges from 0.81 to 1.49 V.</figcaption>
         </figure>
 
@@ -330,12 +330,12 @@
 
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
           <figure class="figure optional">
-            <img src="images/bandgap/chip_wave.jpg" data-alt="images/bandgap/chip_wave.png" alt="Transient of one Monte Carlo chip with chopping and the RC filter">
+            <img src="images/bgr/chip_wave.jpg" data-alt="images/bgr/chip_wave.png" alt="Transient of one Monte Carlo chip with chopping and the RC filter">
             <figcaption><b>One chip, chopped and filtered</b> (V<sub>OS</sub> = 7.6 mV). The filter output settles in 690 &micro;s to a
               2.56 mV p-p triangle, against 165.6 mV before the filter.</figcaption>
           </figure>
           <figure class="figure optional">
-            <img src="images/bandgap/chopf_mc.jpg" data-alt="images/bandgap/chopf_mc.png" alt="Monte Carlo histograms with chopping and the RC filter">
+            <img src="images/bgr/chopf_mc.jpg" data-alt="images/bgr/chopf_mc.png" alt="Monte Carlo histograms with chopping and the RC filter">
             <figcaption><b>Monte Carlo, chopped and filtered</b> (500 trials, ideal switches). &sigma;(V<sub>ref</sub>) = 4.07 mV.</figcaption>
           </figure>
         </div>
