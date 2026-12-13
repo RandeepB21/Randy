@@ -4,7 +4,9 @@
       V_EB (CTAT), the PTAT term G·V_T·ln 8 and their sum V_ref from -40 to 125 °C, with a
       knob for R1 = R2 that clicks through the drawn lengths of the final ngspice sweep
       (poly resistors, typical corner). The TC shown at each stop is the ngspice value.
-      The curves come from a cubic model of V_ref(T) fitted to that sweep:
+      The curves are read from the ngspice exports in data/bgr_temp/ (one file per length:
+      temperature, V(vref), V(x) = V_EB1; PTAT = V(vref) - V(x)). A length without a file
+      falls back to a cubic model of V_ref(T) fitted to the sweep table:
         V_ref(T, R2) = f(T) + (R2 - 51.02 kΩ)/R3 · (k/q)(T + 273.15) ln 8
       where f is the final design's curve and the second term is the extra PTAT from a
       change in R2 (R3 sets the bias current, so V_EB does not change).
@@ -164,13 +166,50 @@
     const TEMPS = [];
     for (let t = -40; t <= 125; t++) TEMPS.push(t);
 
+    // ngspice exports, one file per stop (data/bgr_temp/bgr_temp_L<length>.txt):
+    // wrdata with wr_singlescale gives columns temperature, V(vref), V(x) = V_EB1.
+    const DATA = {};
+    const dataDir = tempEl.dataset.dir;
+    function parseSweep(text) {
+      const T = [], vr = [], ve = [];
+      for (const line of text.split(/\r?\n/)) {
+        const c = line.trim().split(/\s+/).map(Number);
+        if (c.length < 3 || !c.every(Number.isFinite)) continue;        // header and blank lines
+        T.push(c[0]); vr.push(c[1]); ve.push(c.length >= 4 ? c[3] : c[2]); // 4 columns if wr_singlescale was off
+      }
+      return T.length > 10 ? { T, vr, ve } : null;
+    }
+    function interp(xs, ys, x) {
+      if (x <= xs[0]) return ys[0];
+      const n = xs.length;
+      if (x >= xs[n - 1]) return ys[n - 1];
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] <= x) lo = m; else hi = m; }
+      return ys[lo] + ((x - xs[lo]) / (xs[hi] - xs[lo])) * (ys[hi] - ys[lo]);
+    }
+    // V_ref, V_EB and the PTAT term at each temperature in TEMPS, from the export if loaded, else the model
+    function curves(row) {
+      const d = DATA[row[0]], R = row[1];
+      if (d) {
+        const vr = TEMPS.map((t) => interp(d.T, d.vr, t)), ve = TEMPS.map((t) => interp(d.T, d.ve, t));
+        return { vr, ve, pt: vr.map((v, i) => v - ve[i]), sim: true };
+      }
+      return { vr: TEMPS.map((t) => vref(t, R)), ve: TEMPS.map((t) => veb(t, R)), pt: TEMPS.map((t) => ptat(t, R)), sim: false };
+    }
+    const at = (arr, t) => arr[Math.min(TEMPS.length - 1, Math.max(0, t + 40))];
+    const slope = (arr, t) => { const i = Math.min(TEMPS.length - 2, Math.max(1, t + 40)); return (arr[i + 1] - arr[i - 1]) / 2; };
+
     // fixed range for the zoomed panel, across every stop
     let dlo = 0, dhi = 0;
-    for (const r of SWEEP) {
-      const v27 = vref(27, r[1]);
-      for (const t of TEMPS) { const d = (vref(t, r[1]) - v27) * 1e3; dlo = Math.min(dlo, d); dhi = Math.max(dhi, d); }
+    function setRange() {
+      dlo = 0; dhi = 0;
+      for (const r of SWEEP) {
+        const c = curves(r), v27 = at(c.vr, 27);
+        for (const v of c.vr) { const dd = (v - v27) * 1e3; dlo = Math.min(dlo, dd); dhi = Math.max(dhi, dd); }
+      }
+      dlo = Math.floor(dlo / 2) * 2; dhi = Math.ceil(dhi / 2) * 2;
     }
-    dlo = Math.floor(dlo / 2) * 2; dhi = Math.ceil(dhi / 2) * 2;
+    setRange();
 
     const st = { row: SWEEP[8], T: 27 };
     const plotEl = tempEl.querySelector(".crt-plot");
@@ -179,22 +218,23 @@
 
     function draw() {
       const R = st.row[1], W = plotWidth(plotEl), L = 58, RR = 16;
+      const c = curves(st.row);
       const svg = el("svg", { viewBox: `0 0 ${W} 470`, role: "img" });
       const xt = [-40, -20, 0, 20, 40, 60, 80, 100, 120];
       const xfmt = (v) => minus(v);
+      const series = (arr, scale = 1, off = 0) => TEMPS.map((t, i) => [t, (arr[i] - off) * scale]);
 
       // top: the two terms and their sum, in volts
       const top = panel(svg, {
         W, L, R: RR, top: 12, bot: 196, x0: -40, x1: 125, y0: 0, y1: 1.4,
         xt, yt: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4], yfmt: (v) => v.toFixed(1), ytitle: "Voltage (V)",
       });
-      const curve = (f) => TEMPS.map((t) => [t, f(t)]);
-      el("path", { d: pathOf(curve((t) => ptat(t, R)), top.X, top.Y), class: "tr-dim" }, top.layer);
-      el("path", { d: pathOf(curve((t) => veb(t, R)), top.X, top.Y), class: "tr-amber" }, top.layer);
-      el("path", { d: pathOf(curve((t) => vref(t, R)), top.X, top.Y), class: "tr-main" }, top.layer);
-      label(svg, top.X(-36), top.Y(vref(-40, R)) - 10, ["V", "ref", "  the sum, nearly flat"], "note", "start");
-      label(svg, top.X(-36), top.Y(veb(-40, R)) - 10, ["V", "EB", "  CTAT, falls ~1.7 mV/°C"], "note amber", "start");
-      label(svg, top.X(-36), top.Y(ptat(-40, R)) + 20, ["G·V", "T", " ln 8  PTAT, rises with T"], "note dim", "start");
+      el("path", { d: pathOf(series(c.pt), top.X, top.Y), class: "tr-dim" }, top.layer);
+      el("path", { d: pathOf(series(c.ve), top.X, top.Y), class: "tr-amber" }, top.layer);
+      el("path", { d: pathOf(series(c.vr), top.X, top.Y), class: "tr-main" }, top.layer);
+      label(svg, top.X(-36), top.Y(c.vr[0]) - 10, ["V", "ref", "  the sum, nearly flat"], "note", "start");
+      label(svg, top.X(-36), top.Y(c.ve[0]) - 10, ["V", "EB", "  CTAT, falls ~1.7 mV/°C"], "note amber", "start");
+      label(svg, top.X(-36), top.Y(c.pt[0]) + 20, ["G·V", "T", " ln 8  PTAT, rises with T"], "note dim", "start");
 
       // bottom: V_ref relative to its own 27 °C value, in mV
       const yb = ticks(dlo, dhi, 5);
@@ -203,8 +243,8 @@
         xt, yt: yb.list, xfmt, yfmt: (v) => minus(v.toFixed(decimals(yb.step))), ytitle: "ΔVref (mV)",
         xtitle: "Temperature (°C)",
       });
-      const v27 = vref(27, R);
-      const rel = TEMPS.map((t) => [t, (vref(t, R) - v27) * 1e3]);
+      const v27 = at(c.vr, 27);
+      const rel = series(c.vr, 1e3, v27);
       let iMax = 0, iMin = 0;
       rel.forEach((p, i) => { if (p[1] > rel[iMax][1]) iMax = i; if (p[1] < rel[iMin][1]) iMin = i; });
       const vmax = rel[iMax][1], vmin = rel[iMin][1];
@@ -214,6 +254,8 @@
       if (iMax > 0 && iMax < rel.length - 1) el("circle", { cx: bot.X(rel[iMax][0]), cy: bot.Y(vmax), r: 4, class: "marker" }, bot.layer);
       const span = (vmax - vmin).toFixed(2);
       label(svg, W - RR - 8, bot.Y(vmin) - 8, `spread ${span} mV over −40 to 125 °C`, "note", "end");
+      // TC from the curve when it is ngspice data; the sweep table otherwise
+      const tc = c.sim ? ((vmax - vmin) * 1e-3 / (v27 * 165)) * 1e6 : st.row[2];
 
       // where the two slopes cancel: the peak of V_ref (dV_EB/dT = -d(PTAT)/dT)
       if (iMax > 0 && iMax < rel.length - 1) {
@@ -229,28 +271,29 @@
       const T = st.T, xc = top.X(T);
       el("line", { x1: xc, x2: xc, y1: 12, y2: 196, class: "cursor" }, svg);
       el("line", { x1: xc, x2: xc, y1: 238, y2: 422, class: "cursor" }, svg);
-      el("circle", { cx: xc, cy: top.Y(vref(T, R)), r: 4, class: "dot" }, svg);
-      el("circle", { cx: xc, cy: top.Y(veb(T, R)), r: 4, class: "dot amber" }, svg);
-      el("circle", { cx: xc, cy: top.Y(ptat(T, R)), r: 4, class: "dot" }, svg);
-      el("circle", { cx: xc, cy: bot.Y((vref(T, R) - v27) * 1e3), r: 4, class: "dot" }, svg);
+      el("circle", { cx: xc, cy: top.Y(at(c.vr, T)), r: 4, class: "dot" }, svg);
+      el("circle", { cx: xc, cy: top.Y(at(c.ve, T)), r: 4, class: "dot amber" }, svg);
+      el("circle", { cx: xc, cy: top.Y(at(c.pt, T)), r: 4, class: "dot" }, svg);
+      el("circle", { cx: xc, cy: bot.Y((at(c.vr, T) - v27) * 1e3), r: 4, class: "dot" }, svg);
 
       svg.setAttribute("aria-label",
         `V_ref against temperature for R1 = R2 = ${R.toFixed(2)} kilohms: ${span} millivolts of spread from minus 40 to 125 degrees, ` +
-        `temperature coefficient ${st.row[2]} ppm per degree from the ngspice sweep.`);
+        `temperature coefficient ${tc.toFixed(2)} ppm per degree` + (c.sim ? ", from the ngspice export." : ", from the ngspice sweep table."));
       plotEl.replaceChildren(svg);
 
+      const src = c.sim ? `<span class="src">Source: ngspice export</span>` : `<span class="src">Source: <i>model fitted to the ngspice sweep</i></span>`;
       roMain.innerHTML =
         `<span>R<sub>1</sub> = R<sub>2</sub> <b>${R.toFixed(3)} kΩ</b> (L = ${st.row[0].toFixed(2)} µm)</span>` +
         `<span>V<sub>ref</sub>(27 °C) <b>${v27.toFixed(4)} V</b></span>` +
-        `<span>TC <b${st.row[0] === 100.55 ? "" : ' class="amber"'}>${st.row[2].toFixed(2)} ppm/°C</b></span>`;
+        `<span>TC <b${st.row[0] === 100.55 ? "" : ' class="amber"'}>${tc.toFixed(2)} ppm/°C</b></span>` + src;
+      const mv = (x) => minus((x * 1e3).toFixed(3));
       roCursor.innerHTML =
         `<span>T <b>${minus(T)} °C</b></span>` +
-        `<span class="k-amber">V<sub>EB</sub> <b>${(veb(T, R) * 1e3).toFixed(1)} mV</b></span>` +
-        `<span>PTAT <b>${(ptat(T, R) * 1e3).toFixed(1)} mV</b></span>` +
-        `<span>V<sub>ref</sub> <b>${vref(T, R).toFixed(4)} V</b></span>` +
-        `<span>Slopes: V<sub>EB</sub> <b class="amber">${minus(((veb(T + 0.5, R) - veb(T - 0.5, R)) * 1e3).toFixed(3))}</b>` +
-        ` + PTAT <b>+${(((ptat(T + 0.5, R) - ptat(T - 0.5, R))) * 1e3).toFixed(3)}</b>` +
-        ` = <b>${minus(((vref(T + 0.5, R) - vref(T - 0.5, R)) * 1e3).toFixed(3))} mV/°C</b></span>`;
+        `<span class="k-amber">V<sub>EB</sub> <b>${(at(c.ve, T) * 1e3).toFixed(1)} mV</b></span>` +
+        `<span>PTAT <b>${(at(c.pt, T) * 1e3).toFixed(1)} mV</b></span>` +
+        `<span>V<sub>ref</sub> <b>${at(c.vr, T).toFixed(4)} V</b></span>` +
+        `<span>Slopes: V<sub>EB</sub> <b class="amber">${mv(slope(c.ve, T))}</b>` +
+        ` + PTAT <b>+${mv(slope(c.pt, T))}</b> = <b>${mv(slope(c.vr, T))} mV/°C</b></span>`;
     }
 
     let pending = 0;
@@ -271,6 +314,16 @@
     draw();
     let rt = 0;
     window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+
+    // Swap in the ngspice exports as they load; any length without a file keeps the model.
+    if (dataDir) {
+      Promise.all(SWEEP.map((r) =>
+        fetch(`${dataDir}bgr_temp_L${r[0]}.txt`, { cache: "no-cache" })
+          .then((res) => (res.ok ? res.text() : null))
+          .then((txt) => { const d = txt && parseSweep(txt); if (d) DATA[r[0]] = d; })
+          .catch(() => {})
+      )).then(() => { if (Object.keys(DATA).length) { setRange(); draw(); } });
+    }
   }
 
   /* =====================================================================
