@@ -215,6 +215,16 @@
       const span = (vmax - vmin).toFixed(2);
       label(svg, W - RR - 8, bot.Y(vmin) - 8, `spread ${span} mV over −40 to 125 °C`, "note", "end");
 
+      // where the two slopes cancel: the peak of V_ref (dV_EB/dT = -d(PTAT)/dT)
+      if (iMax > 0 && iMax < rel.length - 1) {
+        const tp = rel[iMax][0], xp = top.X(tp), right = tp < 95;
+        el("line", { x1: xp, x2: xp, y1: 12, y2: 196, class: "zero-tc" }, svg);
+        el("line", { x1: xp, x2: xp, y1: 238, y2: 422, class: "zero-tc" }, svg);
+        label(svg, xp + (right ? 6 : -6), top.Y(0.12), `slopes cancel at ${minus(tp)} °C`, "note zero", right ? "start" : "end");
+      } else {
+        label(svg, W - RR - 8, top.Y(0.12), "slopes never cancel in this range", "note zero", "end");
+      }
+
       // cursor at the chosen temperature
       const T = st.T, xc = top.X(T);
       el("line", { x1: xc, x2: xc, y1: 12, y2: 196, class: "cursor" }, svg);
@@ -237,7 +247,10 @@
         `<span>T <b>${minus(T)} °C</b></span>` +
         `<span class="k-amber">V<sub>EB</sub> <b>${(veb(T, R) * 1e3).toFixed(1)} mV</b></span>` +
         `<span>PTAT <b>${(ptat(T, R) * 1e3).toFixed(1)} mV</b></span>` +
-        `<span>V<sub>ref</sub> <b>${vref(T, R).toFixed(4)} V</b></span>`;
+        `<span>V<sub>ref</sub> <b>${vref(T, R).toFixed(4)} V</b></span>` +
+        `<span>Slopes: V<sub>EB</sub> <b class="amber">${minus(((veb(T + 0.5, R) - veb(T - 0.5, R)) * 1e3).toFixed(3))}</b>` +
+        ` + PTAT <b>+${(((ptat(T + 0.5, R) - ptat(T - 0.5, R))) * 1e3).toFixed(3)}</b>` +
+        ` = <b>${minus(((vref(T + 0.5, R) - vref(T - 0.5, R)) * 1e3).toFixed(3))} mV/°C</b></span>`;
     }
 
     let pending = 0;
