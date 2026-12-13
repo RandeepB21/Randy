@@ -176,18 +176,19 @@
               At 27 and 125&nbsp;&deg;C there is only the intended one. At &minus;40&nbsp;&deg;C there are three: a stable but useless point at 0.444 V,
               an unstable one at 0.553 V, and the intended 1.2185 V. Like a bistable multivibrator, a cold chip could power up and stay at
               0.444 V <a class="cite" href="#ref-3">[3]</a>.</p>
-            <p>The start-up circuit has three transistors. A weak PMOS pull-up (1/20 &micro;m) holds a sense node high while V<sub>ref</sub> is low,
-              which turns on an injector that pulls node Y to ground; the op-amp sees a large input difference and drives V<sub>ref</sub> up.
-              Once V<sub>ref</sub> passes 0.71&ndash;0.88 V, a detector transistor pulls the sense node down and the injector turns off, well above
-              the unstable point and well below 1.22 V. In normal operation it leaks 0.7&ndash;11 pA, against 10 &micro;A in each branch.</p>
+            <p>The start-up circuit has three transistors. M<sub>pu</sub>, a weak PMOS (1/20 &micro;m) with its gate grounded, pulls the
+              sense node V<sub>S</sub> high while V<sub>ref</sub> is low. That turns on M<sub>i</sub>, which pulls node Y to ground; the op-amp
+              sees a large input difference and drives V<sub>ref</sub> up. M<sub>D</sub> has its gate on V<sub>ref</sub>: once V<sub>ref</sub>
+              passes 0.71&ndash;0.88 V it turns on, pulls V<sub>S</sub> down and switches M<sub>i</sub> off, well above the unstable point and
+              well below 1.22 V. In normal operation M<sub>i</sub> leaks 0.7&ndash;11 pA, against 10 &micro;A in each branch.</p>
           </div>
         </div>
 
         <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
           <figure class="figure optional">
-            <img src="images/bgr/startup_circuit.png" data-alt="images/bgr/startup_circuit.jpg" alt="Start-up circuit with pull-up M_pu, detector M_D and injector M_i">
-            <figcaption><b>Start-up circuit.</b> M<sub>pu</sub> pulls the sense node S high, M<sub>i</sub> pulls Y low until V<sub>ref</sub>
-              rises past M<sub>D</sub>'s threshold, then M<sub>D</sub> pulls S down and releases the core.</figcaption>
+            <img src="images/bgr/startup_circuit.png" data-alt="images/bgr/startup_circuit.jpg" alt="Start-up circuit with transistors M_pu, M_D and M_i and sense node V_S">
+            <figcaption><b>Start-up circuit.</b> M<sub>pu</sub> pulls V<sub>S</sub> high, so M<sub>i</sub> pulls Y low until V<sub>ref</sub>
+              turns on M<sub>D</sub>; M<sub>D</sub> then pulls V<sub>S</sub> down, turning M<sub>i</sub> off and releasing the core.</figcaption>
           </figure>
           <figure class="figure optional">
             <img src="images/bgr/loop_break_before_after.jpg" data-alt="images/bgr/loop_break_before_after.png" alt="Loop-break sweep at minus 40 degrees with and without the start-up circuit">
